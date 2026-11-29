@@ -448,6 +448,9 @@ export class EchoGame {
     this.lastRoomId = "";
     this.interactQueued = false;
     this.prompt = null;
+    // Write the spawn (or restored checkpoint) immediately so Continue is never
+    // empty for a session that has only just begun.
+    this.persist();
     this.emit(true);
     this.requestLock();
     this.saveTimer = 0;

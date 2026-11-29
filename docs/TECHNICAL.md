@@ -174,7 +174,7 @@ Deployed on Vercel as a static Vite site: build `npm run build`, output `dist`, 
 
 - `npm run build` (TypeScript + Vite) passes.
 - Browser run-through of the full critical path: wake → keycard → fuse → breakers/power → Sorel's locker →
-  comander's keypad → tuner → safe → airlock cycle → coolant → array alignment → both ending branches.
+  Sorel's locker keypad → tuner → safe → airlock cycle → coolant → array alignment → both ending branches.
 - Door gating tested (locked doors refuse without the correct level; research bulkhead and airlock require L2;
   array deck requires L3), hatch transitions between decks, save/continue, panel Esc handling.
 - Console free of runtime errors during the run-through.
