@@ -321,9 +321,10 @@ export class Station {
       if (room.kind === "room" && w > 14) {
         const stencil = stencilTexture(room.name, "rgba(220,238,246,0.35)", 54);
         const mat = new THREE.MeshBasicMaterial({ map: stencil, transparent: true, opacity: 0.55, depthWrite: false, toneMapped: false });
-        const side = d > 10 ? "n" : "w";
-        if (side === "n") plane(this.group, 6, 1.5, cx, f + 3.2, room.z0 + 0.17, mat, 0);
-        else plane(this.group, 6, 1.5, room.x0 + 0.17, f + 3.2, cz, mat, Math.PI / 2);
+        // Never float signage in front of a window: fall back to a solid side wall.
+        const side: Wall = room.windowWall === "n" ? "w" : d > 10 ? "n" : "w";
+        if (side === "n") plane(this.group, 5, 1.1, cx, f + 3.6, room.z0 + 0.17, mat, 0);
+        else plane(this.group, 5, 1.1, room.x0 + 0.17, f + 3.0, cz, mat, Math.PI / 2);
       }
 
       // Room lights.

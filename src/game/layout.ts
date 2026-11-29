@@ -580,8 +580,9 @@ export const ROOM_LIGHTS: Record<string, { x: number; z: number; y: number; colo
     { x: 0, z: 7, y: 3.8, color: "#f0b35a", intensity: 10, distance: 14 },
   ],
   observation: [
-    { x: 0, z: -30, y: 4.2, color: "#cfe6ff", intensity: 15, distance: 24 },
-    { x: 0, z: -36.5, y: 2.6, color: "#9fd7ff", intensity: 7, distance: 12 },
+    { x: 0, z: -30, y: 4.2, color: "#cfe6ff", intensity: 30, distance: 26 },
+    { x: 0, z: -36.5, y: 2.6, color: "#9fd7ff", intensity: 14, distance: 14 },
+    { x: 0, z: -24, y: 1.6, color: "#f0b35a", intensity: 8, distance: 12 },
   ],
   research: [
     { x: 28, z: 0, y: 4, color: "#bffbe6", intensity: 20, distance: 22 },
