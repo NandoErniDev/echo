@@ -152,9 +152,18 @@ Narration and logs use `speechSynthesis` (ORPHEUS at low pitch/slow rate); if un
 
 ## 10. Performance and limits
 
-- 19 spaces, ~25 point lights, one shadow-casting spot (the lamp is shadowless), no real-time GI.
-- Draw calls are kept low by sharing geometries/materials and by building static props into one group.
-- Quality presets trade resolution and bloom for frame rate; low-end machines should start at *low*.
+- 19 spaces, 17 point lights plus ambient/hemisphere fill and one shadowless spotlight; no real-time GI.
+- After construction the station's static opaque meshes are merged per material. This keeps a wide
+  command-center sightline at roughly 520 draw calls instead of ~990, without moving any collider or prop.
+- Resolution is capped by preset (high 1.5×, medium 1.25×, low 1.0× device pixel ratio). If the game still runs
+  below 45 fps it drops render scale in steps to 0.62× and finally turns bloom off, with a one-time
+  "Performance mode" notice. Sampling is paused while the tab is hidden, so background throttling cannot
+  trigger it.
+- Gameplay shader variants are compiled during the fade-in, so the first seconds of play do not stutter on a
+  cold start.
+- Measured on an Apple M1 at 1280×720, DPR 1 (ANGLE/Metal): ~6–7 ms per frame at the command-center
+  sightline after warm-up, with game logic at ~0.4 ms. Development-machine numbers, not a guarantee for other
+  GPUs.
 - Known limits: keyboard/mouse only (no touch controls), narration depends on OS voices, and progress is
   per-browser (no accounts or cloud saves).
 
@@ -172,9 +181,30 @@ Deployed on Vercel as a static Vite site: build `npm run build`, output `dist`, 
 
 ## 12. Verification performed
 
-- `npm run build` (TypeScript + Vite) passes.
-- Browser run-through of the full critical path: wake → keycard → fuse → breakers/power → Sorel's locker →
-  Sorel's locker keypad → tuner → safe → airlock cycle → coolant → array alignment → both ending branches.
-- Door gating tested (locked doors refuse without the correct level; research bulkhead and airlock require L2;
-  array deck requires L3), hatch transitions between decks, save/continue, panel Esc handling.
-- Console free of runtime errors during the run-through.
+- `npm run build` (TypeScript + Vite) passes after the play-test fixes below.
+- Engine-level puzzle chain: fuse + breakers, keypad `0417`, tuner 7/3/5, coolant 60/40/80 at 5.0 bar, array
+  135/210/255, airlock cycle, and both ending branches.
+- **On-foot play-test with real key events** from the spawn: medical bay (keycard) → corridor A → command
+  center → cargo (crate 14-B, fuse) → service link → engineering (breakers → power) → habitat link → crew
+  quarters (keypad → Level 2) → command → research bulkhead (Level 2) → research lab (tuner) → airlock
+  (cycle/open) → signal lab (safe → Level 3) → cargo → hatch down to the service deck → tunnel → array deck
+  (Level 3) → coolant and array consoles → uplink → ending (`phase: ending`, Answer). Movement, prompts, door
+  gating and hatch transitions were driven by W/Shift/E key events. The power leg was replayed through the
+  engine's puzzle calls after a reload for the later fixes; it had already been walked in an earlier pass. A
+  fresh session was used for each fixed build; the hatch fade uses a real 320 ms timer, so it completes between
+  test steps.
+- Collision reachability audit: 0.4 m grid flood fill over the real colliders on both decks (doors treated as
+  open because they open on approach). All 56 interactables have a reachable standing position inside their
+  interaction radius; the command-table scan resolves at 2.2 m from the table edge.
+- Blockers found and fixed during the play-test:
+  - Every doorway was sealed: wall lintels/sills added a **full-height** collider across the opening. Colliders
+    now use the wall segment's actual height, so lintels are above the player and sills stay low.
+  - The habitat link was sealed by cryo pods standing against the west bulkhead. Two pods are omitted so the
+    aisle to the bulkhead is clear.
+  - A command console and the cargo terminal stood directly in front of the south and engineering bulkheads.
+    Both were moved aside.
+- Performance work: static-geometry merge (~990 → ~520 draw calls in the heaviest tested view), point lights
+  43 → 17, device-pixel-ratio caps, adaptive render scaling, and shader precompilation. See section 10.
+- Not verified: every optional log, scan and terminal was not individually opened; no Safari/Firefox or mobile
+  play-test; audio quality was not judged; frame times come from one Apple M1 machine. A covered or minimised
+  tab suspends `requestAnimationFrame` and can look like 0–2 fps; the game pauses in that state by design.

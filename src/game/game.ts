@@ -267,13 +267,17 @@ export class EchoGame {
   private wakeTimer: number | null = null;
   private airlockPressure = 0;
   private airlockCycling = false;
+  private perfScale = 1;
+  private perfFrames = 0;
+  private perfStart = 0;
+  private perfNotified = false;
 
   constructor(canvas: HTMLCanvasElement, hooks: Hooks) {
     this.canvas = canvas;
     this.hooks = hooks;
 
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance", stencil: false });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.0;
@@ -283,8 +287,8 @@ export class EchoGame {
     this.camera.rotation.order = "YXZ";
 
     this.scene.fog = new THREE.FogExp2(0x050a10, 0.012);
-    this.scene.add(new THREE.AmbientLight(0x8fa8bc, 0.85));
-    this.scene.add(new THREE.HemisphereLight(0x9fc4dc, 0x1a2228, 0.55));
+    this.scene.add(new THREE.AmbientLight(0x8fa8bc, 1.05));
+    this.scene.add(new THREE.HemisphereLight(0x9fc4dc, 0x1a2228, 0.7));
     const titleKey = new THREE.DirectionalLight(0xeaf4ff, 2.6);
     titleKey.position.set(-38, 30, 42);
     this.titleLights.add(titleKey);
@@ -359,18 +363,58 @@ export class EchoGame {
   private pixelRatio() {
     const dpr = window.devicePixelRatio || 1;
     if (this.settings.quality === "low") return Math.min(dpr, 1);
-    if (this.settings.quality === "medium") return Math.min(dpr, 1.35);
-    return Math.min(dpr, 2);
+    if (this.settings.quality === "medium") return Math.min(dpr, 1.25);
+    return Math.min(dpr, 1.5);
   }
 
   private applySettings(settings: Settings) {
     this.settings = settings;
     this.camera.fov = settings.fov;
     this.camera.updateProjectionMatrix();
+    this.perfScale = 1;
+    this.perfFrames = 0;
+    this.perfStart = 0;
+    this.perfNotified = false;
     this.renderer.setPixelRatio(this.pixelRatio());
     this.bloom.enabled = settings.bloom && settings.quality !== "low";
     this.audio.setVolumes(settings.volume, settings.musicVolume);
     this.onResize();
+  }
+
+  /** Drop resolution (and finally bloom) when the machine cannot hold a playable frame rate. */
+  private trackPerformance() {
+    if (this.phase === "title" || document.visibilityState !== "visible") {
+      this.perfFrames = 0;
+      this.perfStart = 0;
+      return;
+    }
+    const now = performance.now();
+    if (!this.perfStart) this.perfStart = now;
+    this.perfFrames += 1;
+    const span = now - this.perfStart;
+    if (span < 1200) return;
+    const fps = (this.perfFrames * 1000) / span;
+    this.perfFrames = 0;
+    this.perfStart = now;
+    if (fps >= 45 || this.perfScale <= 0.63) return;
+    this.perfScale = Math.max(0.62, this.perfScale - 0.16);
+    if (fps < 26) this.perfScale = 0.62;
+    this.bloom.enabled = this.settings.bloom && this.settings.quality !== "low" && this.perfScale > 0.74;
+    this.applyRenderScale();
+    if (!this.perfNotified) {
+      this.perfNotified = true;
+      this.toast("system", "Performance mode", "Resolution and bloom reduced to keep the station smooth.");
+    }
+  }
+
+  private applyRenderScale() {
+    const size = this.getSize();
+    this.renderer.setPixelRatio(this.pixelRatio() * this.perfScale);
+    this.renderer.setSize(size.width, size.height, false);
+    this.composer.setPixelRatio(this.renderer.getPixelRatio());
+    this.composer.setSize(size.width, size.height);
+    this.camera.aspect = size.width / Math.max(1, size.height);
+    this.camera.updateProjectionMatrix();
   }
 
   setSettings(settings: Settings) {
@@ -384,6 +428,7 @@ export class EchoGame {
     const size = this.getSize();
     this.renderer.setPixelRatio(this.pixelRatio());
     this.renderer.setSize(size.width, size.height, false);
+    this.composer.setPixelRatio(this.renderer.getPixelRatio());
     this.composer.setSize(size.width, size.height);
     this.camera.aspect = size.width / Math.max(1, size.height);
     this.camera.updateProjectionMatrix();
@@ -442,6 +487,13 @@ export class EchoGame {
     this.airlockPressure = this.save.flags["airlockOpen"] ? 1 : 0;
     this.refreshScreens();
     this.applySettings(this.settings);
+    // Warm the gameplay shader variants behind the fade so the first seconds
+    // of play do not stutter while the driver compiles programs.
+    try {
+      this.renderer.compile(this.scene, this.camera);
+    } catch {
+      /* compiling is best-effort */
+    }
     this.audio.setPowered(Boolean(this.save.flags.power));
     this.audio.setEnding(false);
     this.space.setEnding(false);
@@ -630,6 +682,7 @@ export class EchoGame {
     if (this.disposed) return;
     const dt = Math.min(0.05, this.clock.getDelta());
     this.elapsed += dt;
+    this.trackPerformance();
 
     if (this.phase === "title") {
       this.titleAngle += dt * 0.045;

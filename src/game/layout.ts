@@ -571,63 +571,29 @@ export const SPAWN = {
 };
 
 export const ROOM_LIGHTS: Record<string, { x: number; z: number; y: number; color: string; intensity: number; distance: number }[]> = {
-  medbay: [
-    { x: -27, z: 0, y: 3.6, color: "#e8f6ff", intensity: 24, distance: 22 },
-    { x: -33, z: 7, y: 2.6, color: "#bfe6ff", intensity: 12, distance: 11 },
-  ],
+  medbay: [{ x: -27, z: 0, y: 3.8, color: "#e8f6ff", intensity: 34, distance: 26 }],
   command: [
     { x: 0, z: -1, y: 5.4, color: "#bcd6ff", intensity: 26, distance: 26 },
     { x: 0, z: 7, y: 3.8, color: "#f0b35a", intensity: 10, distance: 14 },
   ],
   observation: [
-    { x: 0, z: -30, y: 4.2, color: "#cfe6ff", intensity: 30, distance: 26 },
-    { x: 0, z: -36.5, y: 2.6, color: "#9fd7ff", intensity: 14, distance: 14 },
-    { x: 0, z: -24, y: 1.6, color: "#f0b35a", intensity: 8, distance: 12 },
+    { x: 0, z: -30, y: 4.2, color: "#cfe6ff", intensity: 38, distance: 28 },
+    { x: 0, z: -24, y: 2.0, color: "#f0b35a", intensity: 9, distance: 12 },
   ],
-  research: [
-    { x: 28, z: 0, y: 4, color: "#bffbe6", intensity: 20, distance: 22 },
-    { x: 38, z: -5, y: 3, color: "#5fe0b4", intensity: 9, distance: 12 },
-  ],
-  signal: [
-    { x: 50, z: 0, y: 4, color: "#cbb6ff", intensity: 17, distance: 22 },
-    { x: 50, z: -2, y: 1.8, color: "#7ce7ff", intensity: 8, distance: 10 },
-  ],
-  crew: [
-    { x: -49, z: 0, y: 3.6, color: "#ffd7ab", intensity: 16, distance: 22 },
-    { x: -54, z: -7, y: 3.2, color: "#ffb877", intensity: 7, distance: 10 },
-  ],
-  cargo: [
-    { x: 0, z: 26, y: 4.8, color: "#ffc48c", intensity: 17, distance: 26 },
-    { x: -6, z: 34, y: 3.6, color: "#ff9a45", intensity: 8, distance: 14 },
-  ],
-  engineering: [
-    { x: -28, z: 27, y: 4.4, color: "#ffd29a", intensity: 20, distance: 24 },
-    { x: -34, z: 34, y: 3.4, color: "#ffb04a", intensity: 10, distance: 14 },
-  ],
+  research: [{ x: 30, z: 0, y: 4, color: "#bffbe6", intensity: 30, distance: 28 }],
+  signal: [{ x: 50, z: 0, y: 4, color: "#cbb6ff", intensity: 28, distance: 26 }],
+  crew: [{ x: -49, z: 0, y: 3.7, color: "#ffd7ab", intensity: 26, distance: 26 }],
+  cargo: [{ x: 0, z: 26, y: 4.8, color: "#ffc48c", intensity: 30, distance: 32 }],
+  engineering: [{ x: -28, z: 28, y: 4.4, color: "#ffd29a", intensity: 32, distance: 30 }],
   reactor: [
     { x: 21, z: 12, y: -2.6, color: "#ffd8a0", intensity: 26, distance: 28 },
     { x: 21, z: 6, y: -3.4, color: "#7fa8ff", intensity: 12, distance: 16 },
   ],
   t_spine: [
-    { x: -28, z: 0, y: -3.8, color: "#ff8a7a", intensity: 8, distance: 12 },
-    { x: -16, z: 0, y: -3.8, color: "#ff8a7a", intensity: 8, distance: 12 },
-    { x: -4, z: 0, y: -3.8, color: "#ff8a7a", intensity: 8, distance: 12 },
-    { x: 5, z: 0, y: -3.8, color: "#ff8a7a", intensity: 8, distance: 12 },
+    { x: -26, z: 0, y: -3.8, color: "#ff8a7a", intensity: 14, distance: 20 },
+    { x: 0, z: 0, y: -3.8, color: "#ff8a7a", intensity: 14, distance: 20 },
   ],
-  t_cargo: [
-    { x: 6, z: 10, y: -3.8, color: "#ff8a7a", intensity: 8, distance: 13 },
-    { x: 6, z: 24, y: -3.8, color: "#ff8a7a", intensity: 8, distance: 13 },
-    { x: 6, z: 33, y: -3.8, color: "#ff8a7a", intensity: 8, distance: 13 },
-  ],
-  t_eng: [
-    { x: -14, z: 24, y: -3.8, color: "#ff8a7a", intensity: 8, distance: 13 },
-    { x: 0, z: 24, y: -3.8, color: "#ff8a7a", intensity: 8, distance: 13 },
-  ],
-  t_med: [{ x: -32, z: 4, y: -3.8, color: "#ff8a7a", intensity: 7, distance: 9 }],
-  c_med: [{ x: -15, z: 0, y: 2.8, color: "#bcd6ff", intensity: 12, distance: 11 }],
-  c_north: [{ x: 0, z: -16, y: 2.8, color: "#cfe6ff", intensity: 14, distance: 14 }],
-  c_research: [{ x: 16, z: 0, y: 2.8, color: "#bffbe6", intensity: 12, distance: 11 }],
-  c_cargo: [{ x: 0, z: 13, y: 2.8, color: "#ffc48c", intensity: 12, distance: 11 }],
-  c_crew: [{ x: -38, z: 0, y: 2.8, color: "#ffd7ab", intensity: 12, distance: 11 }],
-  c_eng: [{ x: -13.5, z: 26.5, y: 2.8, color: "#ffd29a", intensity: 12, distance: 11 }],
+  t_cargo: [{ x: 6, z: 22, y: -3.8, color: "#ff8a7a", intensity: 18, distance: 34 }],
+  t_eng: [{ x: -9, z: 24, y: -3.8, color: "#ff8a7a", intensity: 14, distance: 26 }],
+  t_med: [{ x: -32, z: 4, y: -3.8, color: "#ff8a7a", intensity: 10, distance: 12 }],
 };

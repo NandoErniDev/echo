@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { MatLib } from "./materials";
 import {
   PALETTES,
@@ -165,8 +166,68 @@ export class Station {
     this.buildHatches();
     this.buildProps();
     this.buildDust();
+    this.mergeStaticGeometry();
     this.group.matrixAutoUpdate = false;
     this.group.updateMatrix();
+  }
+
+  /**
+   * Collapse the station's static opaque meshes into one mesh per material.
+   * The scene is ~1700 objects; without this a wide sightline costs around a
+   * thousand draw calls per frame.
+   */
+  private mergeStaticGeometry() {
+    const excludedRoots = new Set<THREE.Object3D>();
+    for (const door of this.doors) excludedRoots.add(door.group);
+    for (const hatch of this.hatches) excludedRoots.add(hatch.lid);
+    if (this.arrayGroup) excludedRoots.add(this.arrayGroup);
+    if (this.holo) excludedRoots.add(this.holo);
+    if (this.dust) excludedRoots.add(this.dust);
+
+    const isExcluded = (obj: THREE.Object3D) => {
+      for (let node: THREE.Object3D | null = obj; node; node = node.parent) {
+        if (excludedRoots.has(node) || node.userData.noMerge) return true;
+      }
+      return false;
+    };
+
+    const buckets = new Map<THREE.Material, THREE.BufferGeometry[]>();
+    const originals: THREE.Mesh[] = [];
+    this.group.updateMatrixWorld(true);
+    this.group.traverse((obj) => {
+      if (!(obj instanceof THREE.Mesh) || obj instanceof THREE.InstancedMesh) return;
+      if (isExcluded(obj)) return;
+      if (Array.isArray(obj.material)) return;
+      const mat = obj.material;
+      if (!mat || mat.transparent) return;
+      const geo = obj.geometry;
+      if (!geo.getAttribute("position")) return;
+      const baked = geo.clone().toNonIndexed();
+      for (const name of Object.keys(baked.attributes)) {
+        if (name !== "position" && name !== "normal" && name !== "uv") baked.deleteAttribute(name);
+      }
+      if (!baked.getAttribute("normal")) baked.computeVertexNormals();
+      if (!baked.getAttribute("uv")) {
+        const count = baked.getAttribute("position").count;
+        baked.setAttribute("uv", new THREE.Float32BufferAttribute(new Float32Array(count * 2), 2));
+      }
+      baked.applyMatrix4(obj.matrixWorld);
+      const list = buckets.get(mat);
+      if (list) list.push(baked);
+      else buckets.set(mat, [baked]);
+      originals.push(obj);
+    });
+
+    for (const [mat, geos] of buckets) {
+      const merged = mergeGeometries(geos, false);
+      if (!merged) continue;
+      const mesh = new THREE.Mesh(merged, mat);
+      mesh.matrixAutoUpdate = false;
+      mesh.updateMatrix();
+      this.group.add(mesh);
+      for (const g of geos) g.dispose();
+    }
+    for (const mesh of originals) mesh.parent?.remove(mesh);
   }
 
   /* ---------------------------------------------------------------- rooms */
@@ -394,8 +455,10 @@ export class Station {
         const mesh = box(this.group, thickness, y1 - y0, to - from, cx, (y0 + y1) / 2, cz, wallMat);
         this.scaleUV(mesh, (to - from) / 3, (y1 - y0) / 3);
       }
-      if (horizontal) this.addCollider(from, to, fixed - thickness / 2, fixed + thickness / 2, f, f + height);
-      else this.addCollider(fixed - thickness / 2, fixed + thickness / 2, from, to, f, f + height);
+      // Collide with the segment's actual height so door lintels and window
+      // sills do not seal the opening for a walking player.
+      if (horizontal) this.addCollider(from, to, fixed - thickness / 2, fixed + thickness / 2, y0, y1);
+      else this.addCollider(fixed - thickness / 2, fixed + thickness / 2, from, to, y0, y1);
     };
 
     let cursor = a;
@@ -682,6 +745,8 @@ export class Station {
     // Cryo pods along the west wall.
     for (let i = 0; i < 8; i++) {
       const z = -7 + i * 2;
+      // Leave the aisle to the habitat link (west bulkhead at z 0) clear.
+      if (Math.abs(z) < 2) continue;
       const pod = cryoPod(this.mats, i === 7, i + 1);
       pod.position.set(-34.4, f, z);
       pod.rotation.y = Math.PI / 2;
@@ -806,7 +871,8 @@ export class Station {
 
     // Console bank facing north.
     this.placeConsole(r, -5.4, 8.7, Math.PI, "ops", "STATION OPS", pal.accent, "terminal", "ops", "term-ops", 3);
-    this.placeConsole(r, 0, 8.7, Math.PI, "ops2", "COMMAND", pal.accent, "terminal", "ops", "term-ops2", 3);
+    // Offset so the bank does not stand in front of the cargo bulkhead.
+    this.placeConsole(r, -2.7, 8.7, Math.PI, "ops2", "COMMAND", pal.accent, "terminal", "ops", "term-ops2", 3);
     this.placeConsole(r, 5.4, 8.7, Math.PI, "ops3", "CREW MANIFEST", pal.trim, "textlog", "manifest", "term-manifest", 3);
     this.screens.get("ops2")?.draw({
       title: "COMMAND",
@@ -1027,6 +1093,7 @@ export class Station {
 
     // The Choir: suspended sphere with filaments.
     const choir = new THREE.Group();
+    choir.userData.noMerge = true;
     const sphere = new THREE.Mesh(new THREE.SphereGeometry(1.25, 32, 24), this.mats.standard(0x4a4258, 0.35, 0.8));
     choir.add(sphere);
     const inner = new THREE.Mesh(new THREE.SphereGeometry(1.05, 24, 16), this.mats.glow("#b48cff", 0.28, true));
@@ -1223,7 +1290,8 @@ export class Station {
     box(this.group, 2.5, 0.06, 1.9, 5.4, f + 0.83, 28.6, this.mats.standard(0x2b3029, 0.95, 0.05));
 
     // Cargo terminal.
-    this.placeConsole(r, -8.4, 26.6, Math.PI / 2, "cargo", "CARGO MANIFEST", pal.accent, "scan", "cargo14", "scan-cargo14", 2.6);
+    // Clear of the engineering bulkhead walkway.
+    this.placeConsole(r, -8.4, 30.6, Math.PI / 2, "cargo", "CARGO MANIFEST", pal.accent, "scan", "cargo14", "scan-cargo14", 2.6);
     this.screens.get("cargo")?.draw({
       title: "CARGO",
       subtitle: "MANIFEST",

@@ -17,7 +17,7 @@ export const DEFAULT_SETTINGS: Settings = {
   musicVolume: 0.55,
   voice: true,
   bloom: true,
-  quality: "high",
+  quality: "medium",
   fov: 74,
   invertY: false,
 };
